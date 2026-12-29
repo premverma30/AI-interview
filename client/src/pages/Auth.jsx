@@ -3,8 +3,13 @@ import { BsRobot } from "react-icons/bs";
 import { IoSparkles } from "react-icons/io5";
 import { motion } from "motion/react"
 import { FcGoogle } from "react-icons/fc";
-import { signInWithRedirect, signOut } from 'firebase/auth';
+import { signInWithPopup, signOut } from 'firebase/auth';
 import { auth, provider } from '../utils/firebase';
+import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { ServerUrl } from '../App';
+import { setUserData } from '../redux/userSlice';
 
 const maskEmail = (email) => {
     if (typeof email !== 'string' || !email.includes('@')) return 'none'
@@ -13,19 +18,34 @@ const maskEmail = (email) => {
 }
 
 function Auth({isModel = false}) {
+    const dispatch = useDispatch()
+    const navigate = useNavigate()
+
     const handleGoogleAuth = async () => {
+        let authStage = 'firebase-popup'
         try {
-            console.info('[auth-flow] Starting Google redirect', `previousAccount=${maskEmail(auth.currentUser?.email)}`)
+            console.info('[auth-flow] Starting Google popup', `previousAccount=${maskEmail(auth.currentUser?.email)}`)
             await signOut(auth)
-            console.info('[auth-flow] Cleared previous Firebase user', `currentAccount=${maskEmail(auth.currentUser?.email)}`)
-            window.sessionStorage.setItem('googleSignInPending', 'true')
-            await signInWithRedirect(auth, provider)
+            const credential = await signInWithPopup(auth, provider)
+            console.info('[auth-flow] Google popup returned', `selectedAccount=${maskEmail(credential.user.email)}`)
+            authStage = 'backend-google-login'
+            const { displayName: name, email } = credential.user
+            const result = await axios.post(ServerUrl + '/api/auth/google', { name, email }, { withCredentials: true })
+            console.info(
+                '[auth-flow] Backend Google login succeeded',
+                `status=${result.status}`,
+                `backendAccount=${maskEmail(result.data?.email)}`
+            )
+            dispatch(setUserData(result.data))
+            navigate('/', { replace: true })
         } catch (error) {
-            window.sessionStorage.removeItem('googleSignInPending')
             console.error(
-                '[auth-flow] Could not start Google redirect',
+                '[auth-flow] Google login failed',
+                `stage=${authStage}`,
                 `code=${error?.code || 'none'}`,
-                `message=${error?.message || 'none'}`
+                `message=${error?.message || 'none'}`,
+                `status=${error?.response?.status || 'none'}`,
+                `responseMessage=${error?.response?.data?.message || 'none'}`
             )
         }
     }
