@@ -23,25 +23,51 @@ function App() {
   const navigate = useNavigate()
   useEffect(()=>{
     userInitialization ??= (async () => {
+      let authStage = "firebase-redirect-result"
       try {
+        console.info("[auth-flow] Checking Firebase redirect result", {
+          pathname: window.location.pathname
+        })
         const redirectResult = await getRedirectResult(auth)
+        console.info("[auth-flow] Firebase redirect result received", {
+          hasUser: Boolean(redirectResult?.user)
+        })
         if (redirectResult?.user) {
+          authStage = "backend-google-login"
           const { displayName: name, email } = redirectResult.user
+          console.info("[auth-flow] Sending Google user to backend")
           const result = await axios.post(ServerUrl + "/api/auth/google", { name, email }, { withCredentials: true })
+          console.info("[auth-flow] Backend Google login succeeded", {
+            status: result.status,
+            hasUserData: Boolean(result.data)
+          })
           dispatch(setUserData(result.data))
           const nextPath = window.sessionStorage.getItem("afterLoginPath") || "/interview"
           window.sessionStorage.removeItem("afterLoginPath")
+          console.info("[auth-flow] Navigating after login", { nextPath })
           navigate(nextPath, { replace: true })
           return
         }
 
+        authStage = "existing-session-check"
+        console.info("[auth-flow] No redirect user; checking existing backend session")
         const result = await axios.get(ServerUrl + "/api/user/current-user", { withCredentials: true })
+        console.info("[auth-flow] Existing backend session accepted", {
+          status: result.status,
+          hasUserData: Boolean(result.data)
+        })
         dispatch(setUserData(result.data))
         if (window.location.pathname === "/auth") {
           navigate("/", { replace: true })
         }
       } catch (error) {
-        console.log(error)
+        console.error("[auth-flow] Authentication flow failed", {
+          stage: authStage,
+          code: error?.code,
+          message: error?.message,
+          status: error?.response?.status,
+          responseMessage: error?.response?.data?.message
+        })
         dispatch(setUserData(null))
       }
     })()

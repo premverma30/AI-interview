@@ -8,9 +8,13 @@ import { auth, provider } from '../utils/firebase';
 function Auth({isModel = false}) {
     const handleGoogleAuth = async () => {
         try {
+            console.info('[auth-flow] Starting Google redirect')
             await signInWithRedirect(auth, provider)
         } catch (error) {
-            console.log(error)
+            console.error('[auth-flow] Could not start Google redirect', {
+                code: error?.code,
+                message: error?.message
+            })
         }
     }
   return (
