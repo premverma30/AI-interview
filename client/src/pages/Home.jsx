@@ -75,6 +75,7 @@ function Home() {
               <motion.button
                 onClick={() => {
                   if (!userData) {
+                    window.sessionStorage.setItem("afterLoginPath", "/interview")
                     setShowAuth(true)
                     return;
                   }
@@ -90,6 +91,7 @@ function Home() {
               <motion.button
                 onClick={() => {
                   if (!userData) {
+                    window.sessionStorage.setItem("afterLoginPath", "/history")
                     setShowAuth(true)
                     return;
                   }
@@ -304,7 +306,10 @@ function Home() {
         </div>
       </div>
 
-      {showAuth && <AuthModel onClose={() => setShowAuth(false)} />}
+      {showAuth && <AuthModel onClose={() => {
+        window.sessionStorage.removeItem("afterLoginPath")
+        setShowAuth(false)
+      }} />}
 
         <Footer/>
 

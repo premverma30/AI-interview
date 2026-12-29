@@ -1,5 +1,5 @@
 import React from 'react'
-import { Route, Routes } from 'react-router-dom'
+import { Route, Routes, useNavigate } from 'react-router-dom'
 import Home from './pages/Home'
 import Auth from './pages/Auth'
 import { useEffect } from 'react'
@@ -20,6 +20,7 @@ let userInitialization
 function App() {
 
   const dispatch = useDispatch()
+  const navigate = useNavigate()
   useEffect(()=>{
     userInitialization ??= (async () => {
       try {
@@ -28,18 +29,24 @@ function App() {
           const { displayName: name, email } = redirectResult.user
           const result = await axios.post(ServerUrl + "/api/auth/google", { name, email }, { withCredentials: true })
           dispatch(setUserData(result.data))
+          const nextPath = window.sessionStorage.getItem("afterLoginPath") || "/"
+          window.sessionStorage.removeItem("afterLoginPath")
+          navigate(nextPath, { replace: true })
           return
         }
 
         const result = await axios.get(ServerUrl + "/api/user/current-user", { withCredentials: true })
         dispatch(setUserData(result.data))
+        if (window.location.pathname === "/auth") {
+          navigate("/", { replace: true })
+        }
       } catch (error) {
         console.log(error)
         dispatch(setUserData(null))
       }
     })()
 
-  },[dispatch])
+  },[dispatch, navigate])
   return (
     <Routes>
       <Route path='/' element={<Home/>}/>
