@@ -46,10 +46,9 @@ function App() {
             `hasUserData=${Boolean(result.data)}`
           )
           dispatch(setUserData(result.data))
-          const nextPath = window.sessionStorage.getItem("afterLoginPath") || "/interview"
           window.sessionStorage.removeItem("afterLoginPath")
-          console.info("[auth-flow] Navigating after login", `nextPath=${nextPath}`)
-          navigate(nextPath, { replace: true })
+          console.info("[auth-flow] Navigating after login", "nextPath=/")
+          navigate("/", { replace: true })
           return
         }
 
