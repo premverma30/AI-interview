@@ -11,10 +11,11 @@ function Auth({isModel = false}) {
             console.info('[auth-flow] Starting Google redirect')
             await signInWithRedirect(auth, provider)
         } catch (error) {
-            console.error('[auth-flow] Could not start Google redirect', {
-                code: error?.code,
-                message: error?.message
-            })
+            console.error(
+                '[auth-flow] Could not start Google redirect',
+                `code=${error?.code || 'none'}`,
+                `message=${error?.message || 'none'}`
+            )
         }
     }
   return (
