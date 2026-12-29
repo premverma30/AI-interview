@@ -3,14 +3,25 @@ import { BsRobot } from "react-icons/bs";
 import { IoSparkles } from "react-icons/io5";
 import { motion } from "motion/react"
 import { FcGoogle } from "react-icons/fc";
-import { signInWithRedirect } from 'firebase/auth';
+import { signInWithRedirect, signOut } from 'firebase/auth';
 import { auth, provider } from '../utils/firebase';
+
+const maskEmail = (email) => {
+    if (typeof email !== 'string' || !email.includes('@')) return 'none'
+    const [localPart, domain] = email.split('@')
+    return `${localPart.slice(0, 1)}***@${domain}`
+}
+
 function Auth({isModel = false}) {
     const handleGoogleAuth = async () => {
         try {
-            console.info('[auth-flow] Starting Google redirect')
+            console.info('[auth-flow] Starting Google redirect', `previousAccount=${maskEmail(auth.currentUser?.email)}`)
+            await signOut(auth)
+            console.info('[auth-flow] Cleared previous Firebase user', `currentAccount=${maskEmail(auth.currentUser?.email)}`)
+            window.sessionStorage.setItem('googleSignInPending', 'true')
             await signInWithRedirect(auth, provider)
         } catch (error) {
+            window.sessionStorage.removeItem('googleSignInPending')
             console.error(
                 '[auth-flow] Could not start Google redirect',
                 `code=${error?.code || 'none'}`,

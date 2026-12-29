@@ -15,6 +15,12 @@ import { auth } from './utils/firebase'
 
 export const ServerUrl = import.meta.env.VITE_SERVER_URL || "https://ai-interview-bwt0.onrender.com"
 
+const maskEmail = (email) => {
+  if (typeof email !== "string" || !email.includes("@")) return "none"
+  const [localPart, domain] = email.split("@")
+  return `${localPart.slice(0, 1)}***@${domain}`
+}
+
 let userInitialization
 
 function App() {
@@ -33,7 +39,9 @@ function App() {
         console.info(
           "[auth-flow] Firebase auth state ready",
           `hasRedirectUser=${Boolean(redirectResult?.user)}`,
-          `hasCurrentUser=${Boolean(auth.currentUser)}`
+          `hasCurrentUser=${Boolean(auth.currentUser)}`,
+          `redirectAccount=${maskEmail(redirectResult?.user?.email)}`,
+          `currentAccount=${maskEmail(auth.currentUser?.email)}`
         )
         if (firebaseUser) {
           authStage = "backend-google-login"
@@ -43,13 +51,20 @@ function App() {
           console.info(
             "[auth-flow] Backend Google login succeeded",
             `status=${result.status}`,
-            `hasUserData=${Boolean(result.data)}`
+            `hasUserData=${Boolean(result.data)}`,
+            `backendAccount=${maskEmail(result.data?.email)}`
           )
+          window.sessionStorage.removeItem("googleSignInPending")
           dispatch(setUserData(result.data))
           window.sessionStorage.removeItem("afterLoginPath")
           console.info("[auth-flow] Navigating after login", "nextPath=/")
           navigate("/", { replace: true })
           return
+        }
+
+        if (window.sessionStorage.getItem("googleSignInPending") === "true") {
+          window.sessionStorage.removeItem("googleSignInPending")
+          throw new Error("Google redirect returned without a user; existing session was not restored")
         }
 
         authStage = "existing-session-check"
