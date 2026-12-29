@@ -29,7 +29,7 @@ function App() {
           const { displayName: name, email } = redirectResult.user
           const result = await axios.post(ServerUrl + "/api/auth/google", { name, email }, { withCredentials: true })
           dispatch(setUserData(result.data))
-          const nextPath = window.sessionStorage.getItem("afterLoginPath") || "/"
+          const nextPath = window.sessionStorage.getItem("afterLoginPath") || "/interview"
           window.sessionStorage.removeItem("afterLoginPath")
           navigate(nextPath, { replace: true })
           return
