@@ -10,23 +10,34 @@ import InterviewPage from './pages/InterviewPage'
 import InterviewHistory from './pages/InterviewHistory'
 import Pricing from './pages/Pricing'
 import InterviewReport from './pages/InterviewReport'
+import { getRedirectResult } from 'firebase/auth'
+import { auth } from './utils/firebase'
 
-export const ServerUrl  = "https://ai-interview-bwt0.onrender.com"
+export const ServerUrl = import.meta.env.VITE_SERVER_URL || "https://ai-interview-bwt0.onrender.com"
+
+let userInitialization
 
 function App() {
 
   const dispatch = useDispatch()
   useEffect(()=>{
-    const getUser = async () => {
+    userInitialization ??= (async () => {
       try {
-        const result = await axios.get(ServerUrl + "/api/user/current-user", {withCredentials:true})
+        const redirectResult = await getRedirectResult(auth)
+        if (redirectResult?.user) {
+          const { displayName: name, email } = redirectResult.user
+          const result = await axios.post(ServerUrl + "/api/auth/google", { name, email }, { withCredentials: true })
+          dispatch(setUserData(result.data))
+          return
+        }
+
+        const result = await axios.get(ServerUrl + "/api/user/current-user", { withCredentials: true })
         dispatch(setUserData(result.data))
       } catch (error) {
         console.log(error)
         dispatch(setUserData(null))
       }
-    }
-    getUser()
+    })()
 
   },[dispatch])
   return (
